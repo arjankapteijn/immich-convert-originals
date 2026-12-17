@@ -1,0 +1,140 @@
+name: Release check
+
+# Scans the latest release image for high and critical vulnerabilities that
+# have a fix. When a fresh build of main removes at least one of them, the
+# workflow opens (or updates) one pull request against main that prepares the
+# next patch release. Merging and tagging stay manual; released tags are never
+# rebuilt.
+
+on:
+  schedule:
+    # Same slot as Dependabot.
+    - cron: "0 19 * * 1"
+      timezone: "Europe/Vienna"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-check
+  cancel-in-progress: false
+
+env:
+  BRANCH: chore/release-check
+  # Pinned by digest: the Trivy GitHub Actions had their tags rewritten in
+  # March 2026, so this runs the scanner image directly.
+  TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+
+jobs:
+  check:
+    name: Check the latest release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # push the release branch
+      pull-requests: write # open or update the release PR
+      actions: write # start CI on the release branch
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Find the latest release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}:${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build main
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: release-check:main
+          # Fresh base image and Alpine packages, the same as a tag build.
+          pull: true
+          no-cache: true
+
+      - name: Scan the release image and the rebuild
+        env:
+          IMAGE: ${{ steps.release.outputs.image }}
+        run: |
+          docker pull --platform linux/amd64 "$IMAGE"
+          mkdir -p "$RUNNER_TEMP/trivy-cache"
+          trivy() {
+            docker run --rm \
+              -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$RUNNER_TEMP/trivy-cache:/root/.cache/trivy" \
+              -v "$RUNNER_TEMP:/out" \
+              "$TRIVY_IMAGE" "$@"
+          }
+          scan() {
+            trivy image --quiet --image-src docker --scanners vuln \
+              --ignore-unfixed --severity HIGH,CRITICAL --list-all-pkgs \
+              --format json --output "/out/$2" "${@:3}" "$1"
+          }
+          scan "$IMAGE" released.json
+          scan release-check:main rebuilt.json --skip-db-update
+          echo "TRIVY_VERSION=$(trivy --version | sed -n 's/^Version: //p')" >> "$GITHUB_ENV"
+
+      - name: Compare and prepare the release
+        id: prepare
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          IMAGE: ${{ steps.release.outputs.image }}
+        run: |
+          git log --oneline --no-decorate "$TAG..HEAD" > "$RUNNER_TEMP/commits.txt"
+          python3 scripts/release_check.py "$TAG" \
+            "$RUNNER_TEMP/released.json" "$RUNNER_TEMP/rebuilt.json" \
+            --date "$(TZ=Europe/Vienna date +%F)" \
+            --repository "$GITHUB_REPOSITORY" \
+            --image "$IMAGE" \
+            --scanner "Trivy $TRIVY_VERSION" \
+            --commits "$RUNNER_TEMP/commits.txt" \
+            --body "$RUNNER_TEMP/pr-body.md" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Summary
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          STATUS: ${{ steps.prepare.outputs.status }}
+          FIXED: ${{ steps.prepare.outputs.fixed }}
+          REMAINING: ${{ steps.prepare.outputs.remaining }}
+          VERSION: ${{ steps.prepare.outputs.version }}
+        run: |
+          case "$STATUS" in
+            up-to-date) echo "A rebuild of main fixes no high or critical vulnerability in $TAG ($REMAINING still open without a shipped fix)." ;;
+            release-in-progress) echo "A rebuild fixes $FIXED vulnerabilities, but main is already at $VERSION, so no release PR was prepared." ;;
+            prepared) cat "$RUNNER_TEMP/pr-body.md" ;;
+          esac >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update the release PR
+        if: steps.prepare.outputs.status == 'prepared'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.prepare.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git commit -am "chore: release v$VERSION"
+          git push --force origin "$BRANCH"
+          title="chore: release v$VERSION"
+          number=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          if [[ -n "$number" ]]; then
+            gh pr edit "$number" --title "$title" --body-file "$RUNNER_TEMP/pr-body.md"
+          else
+            gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/pr-body.md"
+          fi
+          # Pushes and PRs made with GITHUB_TOKEN start no workflows, so start CI here.
+          gh workflow run ci.yml --ref "$BRANCH"
