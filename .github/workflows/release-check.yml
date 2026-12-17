@@ -59,7 +59,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/scan" "$RUNNER_TEMP/trivy-cache"
           tag=$(gh release view --json tagName --jq .tagName)
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}:${tag#v}" >> "$GITHUB_OUTPUT"
+          # FORK TEST ONLY: an older image stands in for the release.
+          echo "image=ghcr.io/fabianwimberger/immich-convert-originals:2.11.0" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
