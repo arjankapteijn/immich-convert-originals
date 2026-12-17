@@ -5,6 +5,31 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.11.2] - 2026-12-17
+
+Rebuilt on current packages, which fixes 3 critical and 36 high vulnerabilities.
+
+### Security
+
+- busybox 1.37.0-r31 → 1.38.0-r9: CVE-2026-140044 (high), CVE-2026-38754 (high).
+- dbus 1.16.2-r2 → 1.16.6-r0: CVE-2026-143951 (high).
+- ffmpeg 8.1.3-r0 → 9.1-r0: CVE-2026-135736 (critical), CVE-2026-125202 (high), CVE-2026-125204 (high) and 15 more.
+- libxml2 2.13.9-r2 → 2.13.9-r5: CVE-2026-11979 (high), CVE-2026-86138 (high), CVE-2026-86139 (high) and 4 more.
+- mbedtls3 3.6.7-r0 → 3.6.8-r0: CVE-2026-115490 (critical), CVE-2026-116375 (critical).
+- openssl 3.5.9-r0 → 3.5.10-r0: CVE-2026-107494 (high), CVE-2026-124709 (high).
+- sqlite 3.53.4-r0 → 3.54.1-r0: CVE-2026-119373 (high), CVE-2026-119374 (high), CVE-2026-119379 (high).
+- msgpack (base image) 1.1.2 → 1.2.4: CVE-2026-114613 (high), GHSA-6v7p-g79w-8964 (high).
+- urllib3 (base image) 2.7.0 → 2.8.0: CVE-2026-97687 (high), CVE-2026-97689 (high).
+
+### Dependencies
+
+- SQLAlchemy 2.1.9 → 2.1.10, fastapi 0.165.0 → 0.167.0, uvicorn 0.54.0 → 0.56.0.
+
+### Documentation & Links
+
+- [README](https://github.com/arjankapteijn/immich-convert-originals#readme)
+- [Full changelog](https://github.com/arjankapteijn/immich-convert-originals/compare/v2.11.1...v2.11.2)
+
 ## [v2.11.1] - 2026-12-13
 
 Converted videos keep the metadata ffmpeg drops, such as the camera model.
