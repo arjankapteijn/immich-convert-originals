@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone header and footer: before and after</title>
+<style>
+@font-face{font-family:"FW Grotesk";src:url("fonts/fw-grotesk.woff2") format("woff2");font-weight:400 700;font-stretch:100% 118%;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#f5f6f4,#121513);--panel:light-dark(#fff,#1c201d);--ink:light-dark(#1a1e1b,#eceeeb);--muted:light-dark(#4e554f,#a9afa8);--line:light-dark(#c9cec8,#393f3a);--wash:light-dark(#ffe5dd,#391e17);--acc:light-dark(#953920,#ffa289);--on-acc:light-dark(#fff,#1a0d09)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "FW Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--acc);color:var(--on-acc);padding-bottom:clamp(20px,3vw,32px)}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px;font-weight:650;font-stretch:112%}
+header p{margin:0;max-width:62ch;font-size:17px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:16px max(5vw,16px);background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.tabs button{flex:none}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--wash);border-color:var(--acc);font-weight:600}
+button:focus-visible,input:focus-visible,.flip:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:16px}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0}
+.note{margin:6px 0 0;color:var(--muted);max-width:70ch}
+.modes{display:flex;gap:6px;flex-wrap:wrap}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:clamp(12px,2vw,24px)}
+.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,2vw,24px)}
+.cap{display:block;font-size:14px;color:var(--muted);margin-bottom:6px}
+.cap b{color:var(--ink)}
+figure{margin:0}
+img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:4px;background:#fff}
+.narrow img{width:100%;max-width:440px}
+.wipe{position:relative;display:inline-block;max-width:100%;touch-action:pan-y}
+.wipe .top{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--p,50%)) 0 0)}
+.wipe .bar{position:absolute;top:0;bottom:0;left:var(--p,50%);width:3px;margin-left:-1.5px;background:var(--acc);pointer-events:none}
+.wipe input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.wipe .tag{position:absolute;top:8px;padding:2px 8px;border-radius:4px;background:var(--acc);color:var(--on-acc);font-size:13px;pointer-events:none}
+.flip{cursor:pointer;display:inline-block;max-width:100%}
+.hint{font-size:14px;color:var(--muted);margin:12px 0 0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:24px;margin-top:40px}
+.facts h3{font-size:18px;margin:0 0 4px}
+.facts p{margin:0;color:var(--muted)}
+.num{font-size:clamp(32px,4vw,44px);font-weight:650;line-height:1.05;color:var(--acc);display:block;margin-bottom:4px}
+code{font-size:.92em;overflow-wrap:anywhere}
+footer.band{font-size:14px;color:var(--muted);border-top:1px solid var(--line)}
+@media(max-width:600px){.side{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Phone header and footer: before and after</h1>
+<p>The view header stays on one line on every tab, the status bar is more compact on phones, and the tab bar clears the gesture bar in an installed app. Desktop is unchanged.</p>
+</div></header>
+
+<nav class="tabs" id="tabs" aria-label="Cases"></nav>
+
+<main class="band"><div class="wrap">
+<div class="head">
+  <div><h2 id="title"></h2><p class="note" id="note"></p></div>
+  <div class="modes" role="group" aria-label="View">
+    <button type="button" id="m-side" data-m="side">Side by side</button>
+    <button type="button" id="m-wipe" data-m="wipe">Slider</button>
+    <button type="button" id="m-flip" data-m="flip">Toggle</button>
+  </div>
+</div>
+<div class="stage" id="stage"></div>
+<p class="hint" id="hint"></p>
+
+<section class="facts" aria-label="Key figures">
+  <div><span class="num">71 → 43 px</span><h3>Settings header at 375 px</h3><p>Now as tall as Browse, Convert and History. With larger system text, the note is cut with an ellipsis.</p></div>
+  <div><span class="num">101 → 56 px</span><h3>Status bar on phones</h3><p>Host and output share one line, with the credit under them. The connection status is already in the header, and the savings are in the live strip right above.</p></div>
+  <div><span class="num">+ inset</span><h3>Tab bar in an installed app</h3><p><code>viewport-fit=cover</code> plus <code>env(safe-area-inset-bottom)</code>: the labels sit above the gesture bar.</p></div>
+</section>
+</div></main>
+
+<footer class="band"><div class="wrap">Screenshots from a local Docker build against the Immich integration test stack (<code>backend/tests/integration/docker-compose.test.yml</code>), taken with headless Chrome at 2× pixel density. Before is <code>develop</code> (v2.12.0), after is <code>fix/mobile-header-footer</code>. The gesture bar in the installed-app case is emulated as a 24 px bottom safe-area inset. Typeface: FW Grotesk (SIL OFL 1.1).</div></footer>
+
+<script>
+{
+const S=[
+  {id:'header-375',t:'Header, 375 px',n:'All four tabs, stacked. Before, “Connection and defaults” on Settings falls to a second line and sits there alone, right-aligned. After, every tab keeps a one-line header.',k:'heads-375',x:'png',narrow:1},
+  {id:'header-412',t:'Header, 412 px',n:'This width already fit. The only change: the header gap on phones is slightly smaller (12 instead of 16 px).',k:'heads-412',x:'png',narrow:1},
+  {id:'footer-375',t:'Status bar, 375 px',n:'Three rows of bordered cells become two lines. The accent edge runs along the whole bar.',k:'footer-375',x:'png',narrow:1},
+  {id:'footer-412',t:'Status bar, 412 px',n:'The same status bar at 412 px.',k:'footer-412',x:'png',narrow:1},
+  {id:'pwa',t:'Installed app, gesture bar',n:'A 24 px gesture bar is emulated. Before, the page ignores it: the labels sit against the bottom edge, where the gesture bar would cover them. After, they sit above it.',k:'pwa-412',x:'png',narrow:1},
+  {id:'desktop-1440',t:'Desktop, 1440 px',n:'Pixel-identical before and after.',k:'desktop-1440',x:'jpg'},
+  {id:'desktop-1024',t:'Desktop, 1024 px',n:'Looks the same. The status bar keeps its cells and all four fields.',k:'desktop-1024',x:'jpg'}
+];
+const H={side:'',wipe:'Drag across the image (or use the arrow keys) to compare before and after.',flip:'Click or tap the image to switch between before and after.'};
+const CAP={before:'<b>Before</b> · develop (v2.12.0)',after:'<b>After</b> · fix/mobile-header-footer'};
+const $=i=>document.getElementById(i);
+let cur=S[0],mode='side',flipAfter=true;
+try{mode=localStorage.getItem('cmp-mode')||mode}catch(e){}
+$('tabs').innerHTML=S.map(s=>`<button type="button" id="t-${s.id}" data-id="${s.id}">${s.t}</button>`).join('');
+const src=(s,w)=>`img/${w}-${s.k}.${s.x}`;
+const alt=w=>`${cur.t}, ${w}`;
+function render(){
+  $('title').textContent=cur.t;$('note').textContent=cur.n;$('hint').textContent=H[mode];
+  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-pressed',b.dataset.id===cur.id);
+  for(const b of document.querySelectorAll('.modes button'))b.setAttribute('aria-pressed',b.dataset.m===mode);
+  const st=$('stage');st.className='stage'+(cur.narrow?' narrow':'');
+  if(mode==='side'){
+    st.innerHTML=`<div class="side">${['before','after'].map(w=>`<figure><span class="cap">${CAP[w]}</span><img src="${src(cur,w)}" alt="${alt(w)}"></figure>`).join('')}</div>`;
+  }else if(mode==='wipe'){
+    st.innerHTML=`<div class="wipe" id="wipe"><img src="${src(cur,'after')}" alt="${alt('after')}"><img class="top" src="${src(cur,'before')}" alt=""><span class="bar"></span><span class="tag" style="left:8px">Before</span><span class="tag" style="right:8px">After</span><input type="range" id="wipe-r" min="0" max="100" value="50" aria-label="Split between before and after"></div>`;
+    const r=$('wipe-r'),w=$('wipe');r.addEventListener('input',()=>w.style.setProperty('--p',r.value+'%'));
+  }else{
+    st.innerHTML=`<span class="cap" id="flip-cap"></span><div class="flip" id="flip" role="button" tabindex="0" aria-label="Switch between before and after"><img id="flip-img" alt=""></div>`;
+    const set=()=>{const w=flipAfter?'after':'before';$('flip-img').src=src(cur,w);$('flip-img').alt=alt(w);$('flip-cap').innerHTML=CAP[w]};
+    const tog=()=>{flipAfter=!flipAfter;set()};
+    $('flip').addEventListener('click',tog);$('flip').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();tog()}});
+    set();
+  }
+}
+function fromHash(){const h=location.hash.slice(1);cur=S.find(s=>s.id===h)||S[0];render()}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)location.hash=b.dataset.id});
+document.querySelector('.modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;try{localStorage.setItem('cmp-mode',mode)}catch(_){}render()});
+addEventListener('hashchange',fromHash);
+for(const s of S)for(const w of['before','after'])new Image().src=src(s,w);
+fromHash();
+}
+</script>
+</body>
+</html>
